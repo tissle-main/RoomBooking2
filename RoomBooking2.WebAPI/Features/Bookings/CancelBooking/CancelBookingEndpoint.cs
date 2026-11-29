@@ -20,16 +20,16 @@ public static class CancelBookingEndpoint
         BookingEntity? booking = await dbContext.Bookings.FirstOrDefaultAsync(b => b.Id == bookingId, cancellationToken);
         if(booking is null)
         {
-            return TypedResults.Problem(BookingErrors.NotFound(bookingId).ToProblemDetails(StatusCodes.Status404NotFound));
+            return BookingErrors.NotFound(bookingId).ToProblemHttpResult();
         }
 
         booking.Cancelled = true;
         await dbContext.SaveChangesAsync(cancellationToken);
         return TypedResults.NoContent();
     }
-    public static void MapCancelBookingEndpoint(this WebApplication app)
+    public static void MapCancelBookingEndpoint(this IEndpointRouteBuilder builder)
     {
-        RouteHandlerBuilder route = app.MapPatch(UrlPath, CancelBooking);
+        RouteHandlerBuilder route = builder.MapPatch(UrlPath, CancelBooking);
         route.WithName(nameof(CancelBooking));
         route.Produces(StatusCodes.Status204NoContent);
         route.ProducesProblem(StatusCodes.Status404NotFound);

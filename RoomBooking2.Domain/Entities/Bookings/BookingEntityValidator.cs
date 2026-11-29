@@ -1,5 +1,4 @@
 ﻿using RoomBooking2.Domain.Errors;
-using Microsoft.EntityFrameworkCore;
 
 namespace RoomBooking2.Domain.Entities.Bookings;
 
@@ -9,21 +8,29 @@ public static class BookingEntityValidator
 
     public static Error EmptyTitleError()
     {
-        return new Error("Booking.EmptyTitle", "Title of booking must not be empty.");
+        return new Error(
+            "Booking.EmptyTitle",
+            "Title of booking must not be empty.",
+            ErrorType.Validation
+        );
     }
     public static Error TooLargeTitleError()
     {
-        return new Error("Booking.TooLargeTitle", $"Title of booking must not exceed '{TitleMaxLength}' characters.");
+        return new Error(
+            "Booking.TooLargeTitle",
+            $"Title of booking must not exceed '{TitleMaxLength}' characters.",
+            ErrorType.Validation
+        );
     }
     public static Error InvalidBookingPeriodError()
     {
-        return new Error("Booking.InvalidBookingPeriod", $"Booking start time must be less then booking end time.");
+        return new Error(
+            "Booking.InvalidBookingPeriod",
+            $"Booking start time must be less then booking end time.",
+            ErrorType.Validation
+        );
     }
-    public static Error OverlapError()
-    {
-        return new Error("Booking.Overlap", "Booking reservation period must not overlap with other ones.");
-    }
-    public static IEnumerable<Error> CheckValid(this BookingEntity booking)
+    public static IEnumerable<Error> Validate(this BookingEntity booking)
     {
         if(string.IsNullOrWhiteSpace(booking.Title))
         {
@@ -37,17 +44,5 @@ public static class BookingEntityValidator
         {
             yield return InvalidBookingPeriodError();
         }
-    }
-    public static async ValueTask<Error?> CheckOverlapAsync(
-        this BookingEntity booking,
-        AppDbContext dbContext,
-        CancellationToken cancellationToken
-    )
-    {
-        bool overlaps = await dbContext.Bookings.AnyAsync(
-            b => !b.Cancelled && b.StartTime < booking.EndTime && b.EndTime > booking.StartTime,
-            cancellationToken
-        );
-        return overlaps ? OverlapError() : null;
     }
 }

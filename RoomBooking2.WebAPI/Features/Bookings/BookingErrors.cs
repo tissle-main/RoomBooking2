@@ -6,6 +6,10 @@ public static class BookingErrors
 {
     public static Error NotFound(Guid bookingId)
     {
-        return new Error("Booking.NotFound", $"Booking with id '{bookingId}' not found.");
+        return new Error(
+            "Booking.NotFound",
+            $"Booking with id '{bookingId}' not found.",
+            ErrorType.NotFound
+        );
     }
 }

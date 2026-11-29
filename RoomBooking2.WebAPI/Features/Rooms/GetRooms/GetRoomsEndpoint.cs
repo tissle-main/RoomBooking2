@@ -18,9 +18,9 @@ public static class GetRoomsEndpoint
         RoomDto[] rooms = await db.Rooms.AsNoTracking().Select(RoomDto.Projection).ToArrayAsync(cancellationToken);
         return TypedResults.Ok(rooms);
     }
-    public static void MapGetRoomsEndpoint(this WebApplication app)
+    public static void MapGetRoomsEndpoint(this IEndpointRouteBuilder builder)
     {
-        RouteHandlerBuilder route = app.MapGet(UrlPath, GetRooms);
+        RouteHandlerBuilder route = builder.MapGet(UrlPath, GetRooms);
         route.WithName(nameof(GetRooms));
         route.Produces<Ok<RoomDto[]>>(StatusCodes.Status200OK);
     }

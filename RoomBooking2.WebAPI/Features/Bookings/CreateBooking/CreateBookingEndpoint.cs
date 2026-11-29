@@ -1,8 +1,11 @@
 ﻿using RoomBooking2.Domain;
 using Microsoft.AspNetCore.Mvc;
+using RoomBooking2.Domain.Rules;
 using RoomBooking2.Domain.Errors;
 using Microsoft.EntityFrameworkCore;
 using RoomBooking2.WebAPI.Extensions;
+using RoomBooking2.Domain.Entities.Rooms;
+using RoomBooking2.WebAPI.Features.Rooms;
 using RoomBooking2.Domain.Entities.Bookings;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -19,25 +22,34 @@ public static class CreateBookingEndpoint
     )
     {
         BookingEntity booking = request.ToSource().Normalize();
-        Error[] errors = booking.CheckValid().ToArray();
+        Error[] errors = booking.Validate().ToArray();
         if(errors.Length > 0)
         {
-            return TypedResults.Problem(errors.ToValidationProblemDetails());
+            return errors.ToProblemHttpResult();
         }
 
-        bool overlaps = await dbContext.Bookings.AsNoTracking().AnyAsync(AppDbContextRules.BookingOverlap(booking), cancellationToken);
-        if(overlaps)
+        RoomEntity? room = await dbContext.Rooms.AsNoTracking().FirstOrDefaultAsync(
+            r => r.Id == booking.RoomId,
+            cancellationToken
+        );
+        if(room is null)
         {
-            return TypedResults.Problem(AppDbContextRules.BookingOverlapError().ToProblemDetails(StatusCodes.Status409Conflict));
+            return RoomErrors.NotFound(booking.RoomId).ToProblemHttpResult();
+        }
+
+        Error? error = await dbContext.CheckBookingNotOverlapAsync(booking, cancellationToken);
+        if(error is not null)
+        {
+            return error.ToProblemHttpResult();
         }
 
         await dbContext.Bookings.AddAsync(booking, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(booking);
     }
-    public static void MapCreateBookingEndpoint(this WebApplication app)
+    public static void MapCreateBookingEndpoint(this IEndpointRouteBuilder builder)
     {
-        RouteHandlerBuilder route = app.MapPost(UrlPath, CreateBooking);
+        RouteHandlerBuilder route = builder.MapPost(UrlPath, CreateBooking);
         route.WithName(nameof(CreateBooking));
         route.Produces<BookingEntity>(StatusCodes.Status200OK);
         route.ProducesProblem(StatusCodes.Status404NotFound);

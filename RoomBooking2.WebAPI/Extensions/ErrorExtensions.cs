@@ -5,23 +5,55 @@ namespace RoomBooking2.WebAPI.Extensions;
 
 public static class ErrorExtensions
 {
-    public static ValidationProblem ToValidationProblem(this IEnumerable<Error> errors)
+    public static int GetStatusCode(this ErrorType errorType)
     {
-        return TypedResults.ValidationProblem(
-            errors: errors.Select(error =>
-            {
-                return new KeyValuePair<string, string[]>(error.ErrorCode, [error.ErrorDescription]);
-            }),
-            title: "General.Validation",
-            detail: "One or more validation errors have been occured."
-        );
+        return errorType switch
+        {
+            ErrorType.Failure => StatusCodes.Status400BadRequest,
+            ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
+            ErrorType.Forbidden => StatusCodes.Status403Forbidden,
+            ErrorType.NotFound => StatusCodes.Status404NotFound,
+            ErrorType.Conflict => StatusCodes.Status409Conflict,
+            ErrorType.Validation => StatusCodes.Status422UnprocessableEntity,
+            _ => StatusCodes.Status500InternalServerError
+        };
     }
-    public static ProblemHttpResult ToProblemHttpResult(this Error error, int statusCode = StatusCodes.Status400BadRequest)
+    public static ProblemHttpResult ToProblemHttpResult(this Error error)
     {
-        return TypedResults.Problem(
-            title: error.ErrorCode,
-            detail: error.ErrorDescription,
-            statusCode: statusCode
-        );
+        if(error.ErrorType is ErrorType.Validation)
+        {
+            return ToProblemHttpResult([error]);
+        }
+        else
+        {
+            return TypedResults.Problem(
+                title: error.ErrorCode,
+                detail: error.ErrorDescription,
+                statusCode: error.ErrorType.GetStatusCode()
+            );
+        }
+    }
+    public static ProblemHttpResult ToProblemHttpResult(this IEnumerable<Error> errors)
+    {
+        Error[] errorArray = errors.ToArray();
+        if(errorArray.Length == 0)
+        {
+            throw new ArgumentException("No errors was provided.", nameof(errors));
+        }
+        if(errorArray.All(error => error.ErrorType is ErrorType.Validation))
+        {
+            HttpValidationProblemDetails problemDetails = new()
+            {
+                Title = "General.Validation",
+                Detail = "One or more validation errors have been occured.",
+                Status = StatusCodes.Status422UnprocessableEntity,
+                Errors = errorArray.Select(error =>
+                {
+                    return new KeyValuePair<string, string[]>(error.ErrorCode, [error.ErrorDescription]);
+                }).ToDictionary()
+            };
+            return TypedResults.Problem(problemDetails);
+        }
+        return errorArray[0].ToProblemHttpResult();
     }
 }

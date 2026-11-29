@@ -6,6 +6,10 @@ public static class RoomErrors
 {
     public static Error NotFound(Guid roomId)
     {
-        return new Error("Room.NotFound", $"Room with id '{roomId}' not found.");
+        return new Error(
+            "Room.NotFound",
+            $"Room with id '{roomId}' not found.",
+            ErrorType.NotFound
+        );
     }
 }
