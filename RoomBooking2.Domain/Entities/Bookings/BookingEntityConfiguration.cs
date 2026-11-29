@@ -1,0 +1,18 @@
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace RoomBooking2.Domain.Entities.Bookings;
+
+public sealed class BookingEntityConfiguration : IEntityTypeConfiguration<BookingEntity>
+{
+    #region IEntityTypeConfiguration<BookingEntity>
+    public void Configure(EntityTypeBuilder<BookingEntity> builder)
+    {
+        builder.HasKey(b => b.Id);
+        builder.Property(b => b.Title).IsRequired().HasMaxLength(BookingEntityValidator.TitleMaxLength);
+        builder.Property(b => b.StartTime).IsRequired();
+        builder.Property(b => b.EndTime).IsRequired();
+        builder.HasOne(b => b.Room).WithMany(r => r.Bookings).HasForeignKey(b => b.RoomId).IsRequired().OnDelete(DeleteBehavior.Cascade);
+    }
+    #endregion
+}

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RoomBooking2.Domain/RoomBooking2.Domain.csproj" />
+  <Project Path="RoomBooking2.WebAPI/RoomBooking2.WebAPI.csproj" />
+</Solution>
