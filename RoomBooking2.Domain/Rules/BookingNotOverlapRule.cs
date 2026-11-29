@@ -17,7 +17,9 @@ public static class BookingNotOverlapRule
     }
     public static Expression<Func<BookingEntity, bool>> Expression(BookingEntity booking)
     {
-        return other => !other.Cancelled && other.StartTime < booking.EndTime && other.EndTime > booking.StartTime; 
+        return other => !other.Cancelled
+                        && other.RoomId == booking.RoomId
+                        && other.StartTime < booking.EndTime && other.EndTime > booking.StartTime; 
     }
     public static async ValueTask<Error?> CheckBookingNotOverlapAsync(
         this AppDbContext dbContext,

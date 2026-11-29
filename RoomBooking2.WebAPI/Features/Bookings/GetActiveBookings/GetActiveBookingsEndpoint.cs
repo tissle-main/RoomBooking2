@@ -32,7 +32,9 @@ public static class GetActiveBookingsEndpoint
         DateTimeOffset startTime = day.ToDateTime(new TimeOnly(0, 0, 0), DateTimeKind.Utc);
         DateTimeOffset endTime = day.AddDays(1).ToDateTime(new TimeOnly(0, 0, 0), DateTimeKind.Utc);
         BookingEntity[] bookings = await dbContext.Bookings.AsNoTracking().Where(
-            b => !b.Cancelled && ((startTime <= b.StartTime && b.StartTime < endTime) || (startTime < b.EndTime && b.EndTime <= endTime))
+            b => !b.Cancelled
+                 && b.RoomId == roomId
+                 && b.StartTime < endTime && b.EndTime > startTime
         ).OrderBy(b => b.StartTime).ToArrayAsync(cancellationToken);
         return TypedResults.Ok(bookings);
     }
